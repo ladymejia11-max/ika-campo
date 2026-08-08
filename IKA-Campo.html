@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Bitácora de Campo</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bitácora">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --paper:#FAF6ED;
+    --paper-alt:#F1EAD6;
+    --card:#FFFDF7;
+    --ink:#2B2118;
+    --ink-soft:#7a6b5a;
+    --leaf:#4B6B3A;
+    --leaf-dark:#38522A;
+    --ochre:#C98A3D;
+    --rust:#B14328;
+    --sage:#C9CBB8;
+    --line:#E4DCC6;
+    --shadow:0 1px 3px rgba(43,33,24,0.10);
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    max-width:560px;
+    margin:0 auto;
+    background:var(--paper);
+  }
+  header{
+    padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 14px;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  header h1{
+    margin:0;
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+  header .eyebrow{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--leaf);
+    margin-bottom:4px;
+  }
+  main{
+    flex:1;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 90px);
+  }
+  nav#tabbar{
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+    background:var(--card);
+    border-top:1px solid var(--line);
+    padding:8px 4px calc(env(safe-area-inset-bottom,0px) + 8px);
+    flex-shrink:0;
+    position:relative;
+    z-index:5;
+  }
+  .tab-btn{
+    background:none;
+    border:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    padding:4px 10px;
+    border-radius:10px;
+    font-family:inherit;
+  }
+  .tab-btn svg{width:22px;height:22px;stroke:var(--ink-soft);fill:none;stroke-width:1.8;}
+  .tab-btn.active{color:var(--leaf-dark);}
+  .tab-btn.active svg{stroke:var(--leaf-dark);}
+
+  .section-title{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:18px 2px 8px;
+  }
+  .section-title:first-child{margin-top:2px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:14px 14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .card-row{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .card-title{font-size:15.5px; font-weight:700; margin:0 0 2px;}
+  .card-sub{font-size:12.5px; color:var(--ink-soft); margin:0;}
+  .card-meta{font-size:12px; color:var(--ink-soft); margin-top:8px; line-height:1.5;}
+  .code-tag{
+    display:inline-block;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:0.04em;
+    color:var(--leaf-dark);
+    background:var(--paper-alt);
+    border:1px dashed var(--sage);
+    border-radius:6px;
+    padding:1px 6px;
+    margin-bottom:6px;
+  }
+  .stamp{
+    width:44px;height:44px;
+    border-radius:50%;
+    border:2px dashed currentColor;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:10px;
+    font-weight:800;
+    line-height:1.1;
+    text-align:center;
+    transform:rotate(-6deg);
+    flex-shrink:0;
+  }
+  .stamp.ok{color:var(--leaf);}
+  .stamp.soon{color:var(--ochre);}
+  .stamp.over{color:var(--rust);}
+  .card-actions{display:flex; gap:8px; margin-top:10px;}
+  .btn{
+    font-family:inherit;
+    border:none;
+    border-radius:10px;
+    padding:9px 14px;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-leaf{background:var(--leaf); color:#fff;}
+  .btn-ghost{background:var(--paper-alt); color:var(--ink);}
+  .btn-rust{background:transparent; color:var(--rust); padding:9px 8px;}
+  .btn-block{width:100%;}
+  .fab{
+    position:fixed;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 78px);
+    max-width:560px;
+    width:calc(100% - 32px);
+  }
+  .empty{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--ink-soft);
+  }
+  .empty .big{font-size:34px; margin-bottom:8px;}
+  .empty p{font-size:13.5px; line-height:1.6; max-width:280px; margin:0 auto;}
+
+  .agenda-group{margin-bottom:4px;}
+  .agenda-label{
+    font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase;
+    padding:10px 2px 6px;
+  }
+  .agenda-label.over{color:var(--rust);}
+  .agenda-label.today{color:var(--ochre);}
+  .agenda-label.soon{color:var(--leaf-dark);}
+  .agenda-label.later{color:var(--ink-soft);}
+
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(43,33,24,0.42);
+    display:flex; align-items:flex-end; justify-content:center;
+    z-index:50;
+  }
+  .sheet{
+    background:var(--paper);
+    width:100%; max-width:560px;
+    border-radius:20px 20px 0 0;
+    padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 20px);
+    max-height:88vh;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .sheet h2{font-size:17px; margin:2px 0 16px; font-weight:800;}
+  label{display:block; font-size:11.5px; font-weight:700; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.05em; margin:14px 0 5px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;
+    font-family:inherit;
+    font-size:15px;
+    padding:11px 12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    color:var(--ink);
+  }
+  textarea{min-height:64px; resize:vertical;}
+  .field-row{display:flex; gap:10px;}
+  .field-row > div{flex:1;}
+  .sheet-actions{display:flex; gap:10px; margin-top:20px;}
+  .close-x{
+    position:absolute; top:14px; right:14px;
+    background:var(--paper-alt); border:none; border-radius:50%;
+    width:30px;height:30px; font-size:15px; color:var(--ink-soft); font-weight:700;
+  }
+  .hint{font-size:11.5px; color:var(--ink-soft); margin-top:4px;}
+  .thumb{
+    width:52px; height:52px; border-radius:10px; object-fit:cover;
+    border:1px solid var(--line); flex-shrink:0;
+  }
+  .foto-preview-wrap{margin-top:10px; display:none; position:relative; width:fit-content;}
+  .foto-preview-wrap img{width:120px; height:120px; object-fit:cover; border-radius:12px; border:1px solid var(--line); display:block;}
+  .foto-remove{
+    position:absolute; top:-8px; right:-8px; width:26px; height:26px; border-radius:50%;
+    background:var(--rust); color:#fff; border:2px solid var(--paper); font-size:13px; font-weight:800;
+  }
+  .num-badge{
+    display:inline-block; font-size:10.5px; font-weight:700; color:var(--ink-soft);
+    background:var(--paper-alt); border-radius:6px; padding:1px 7px; margin-left:6px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="eyebrow">Bitácora de campo</div>
+    <h1 id="header-title">Parcelas</h1>
+  </header>
+  <main id="content"></main>
+  <nav id="tabbar">
+    <button class="tab-btn" data-tab="parcelas">
+      <svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21v-7h6v7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Parcelas
+    </button>
+    <button class="tab-btn" data-tab="aplicaciones">
+      <svg viewBox="0 0 24 24"><path d="M12 2v6M12 22a7 7 0 007-7c0-4-7-11-7-11s-7 7-7 11a7 7 0 007 7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Aplicaciones
+    </button>
+    <button class="tab-btn" data-tab="calendario">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18" stroke-linecap="round"/></svg>
+      Calendario
+    </button>
+    <button class="tab-btn" data-tab="ajustes">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.5 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H2a2 2 0 110-4h.09A1.7 1.7 0 003.6 8.5a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H8a1.7 1.7 0 001-1.55V2a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V8.5a1.7 1.7 0 001.55 1H22a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Ajustes
+    </button>
+  </nav>
+</div>
+<div id="modal-root"></div>
+
+<script>
+/* ---------- estado y almacenamiento ---------- */
+const STORAGE_KEY = 'bitacoraCampoData_v1';
+let state = { parcelas: [], aplicaciones: [], tab: 'parcelas' };
+
+const TIPOS = ['Fertilizante','Pesticida','Herbicida','Fungicida','Riego','Poda','Otro'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const HEADER_TITLES = { parcelas:'Parcelas', aplicaciones:'Aplicaciones', calendario:'Calendario', ajustes:'Ajustes' };
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      state.parcelas = Array.isArray(d.parcelas) ? d.parcelas : [];
+      state.aplicaciones = Array.isArray(d.aplicaciones) ? d.aplicaciones : [];
+    }
+  }catch(e){ console.error('Error cargando datos', e); }
+}
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({parcelas: state.parcelas, aplicaciones: state.aplicaciones}));
+  }catch(e){
+    alert('No se pudo guardar. El almacenamiento del dispositivo podría estar lleno.');
+  }
+}
+
+/* ---------- utilidades de fecha ---------- */
+function todayISO(){
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0,10);
+}
+function fmt(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-').map(Number);
+  return `${d} ${MESES[m-1]} ${y}`;
+}
+function diasHasta(iso){
+  const hoy = new Date(todayISO()+'T00:00:00');
+  const f = new Date(iso+'T00:00:00');
+  return Math.round((f-hoy)/86400000);
+}
+function addDias(iso, dias){
+  const d = new Date(iso+'T00:00:00');
+  d.setDate(d.getDate()+Number(dias));
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function statusInfo(dias){
+  if(dias < 0) return {cls:'over', label:`${Math.abs(dias)}d vencido`};
+  if(dias === 0) return {cls:'soon', label:'Hoy'};
+  if(dias <= 7) return {cls:'soon', label:`en ${dias}d`};
+  return {cls:'ok', label:`en ${dias}d`};
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function parcelaNombre(id){
+  const p = state.parcelas.find(p=>p.id===id);
+  return p ? p.nombre : '(parcela eliminada)';
+}
+function parcelaCodigo(idx){ return 'P-' + String(idx+1).padStart(2,'0'); }
+function numeroAplicacion(a){
+  const lista = state.aplicaciones
+    .filter(x=>x.parcelaId===a.parcelaId)
+    .sort((x,y)=> new Date(x.fechaAplicacion) - new Date(y.fechaAplicacion) || (x.id<y.id?-1:1));
+  const idx = lista.findIndex(x=>x.id===a.id);
+  return idx===-1 ? lista.length+1 : idx+1;
+}
+function estimarTamano(){
+  try{
+    const kb = Math.round(new Blob([localStorage.getItem(STORAGE_KEY)||'']).size/1024);
+    return kb;
+  }catch(e){ return 0; }
+}
+
+/* ---------- navegación ---------- */
+function setTab(tab){
+  state.tab = tab;
+  document.getElementById('header-title').textContent = HEADER_TITLES[tab];
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  render();
+  document.getElementById('content').scrollTop = 0;
+}
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.addEventListener('click', ()=> setTab(b.dataset.tab));
+});
+
+/* ---------- render principal ---------- */
+function render(){
+  const el = document.getElementById('content');
+  if(state.tab==='parcelas') el.innerHTML = renderParcelas();
+  else if(state.tab==='aplicaciones') el.innerHTML = renderAplicaciones();
+  else if(state.tab==='calendario') el.innerHTML = renderCalendario();
+  else el.innerHTML = renderAjustes();
+}
+
+/* ---------- PARCELAS ---------- */
+function renderParcelas(){
+  if(state.parcelas.length===0){
+    return emptyState('🌱','Aún no registras parcelas','Toca el botón de abajo para crear tu primera parcela y empezar la bitácora.') + fabButton('+ Nueva parcela','openParcelaForm()');
+  }
+  let html = '';
+  state.parcelas.forEach((p, idx)=>{
+    const apps = state.aplicaciones.filter(a=>a.parcelaId===p.id);
+    html += `
+    <div class="card">
+      <div class="code-tag">${parcelaCodigo(idx)}</div>
+      <div class="card-row">
+        ${p.foto ? `<img class="thumb" src="${p.foto}" onclick="verFoto('${p.id}')">` : ''}
+        <div style="flex:1;">
+          <p class="card-title">${esc(p.nombre)}</p>
+          <p class="card-sub">${esc(p.cultivo)}${p.area ? ' · ' + esc(p.area) : ''}</p>
+        </div>
+      </div>
+      <div class="card-meta">
+        Sembrado: ${fmt(p.fechaSiembra)} · ${apps.length} aplicación${apps.length===1?'':'es'} registrada${apps.length===1?'':'s'}
+        ${p.notas ? '<br>' + esc(p.notas) : ''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost" onclick="openAplicacionForm(null,'${p.id}')">+ Aplicación</button>
+        <button class="btn btn-ghost" onclick="openParcelaForm('${p.id}')">Editar</button>
+        <button class="btn btn-rust" onclick="deleteParcela('${p.id}')">Eliminar</button>
+      </div>
+    </div>`;
+  });
+  return html + fabButton('+ Nueva parcela','openParcelaForm()');
+}
+
+let currentFotoData = null;
+function openParcelaForm(id){
+  const p = id ? state.parcelas.find(x=>x.id===id) : null;
+  currentFotoData = p && p.foto ? p.foto : null;
+  const html = `
+  <div class="sheet">
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h2>${p?'Editar parcela':'Nueva parcela'}</h2>
+    <label>Nombre de la parcela</label>
+    <input type="text" id="f-nombre" placeholder="Ej. Lote norte" value="${p?esc(p.nombre):''}">
+    <label>Cultivo</label>
+    <input type="text" id="f-cultivo" placeholder="Ej. Maíz" value="${p?esc(p.cultivo):''}">
+    <div class="field-row">
+      <div>
+        <label>Fecha de siembra</label>
+        <input type="date" id="f-fecha" value="${p?p.fechaSiembra:todayISO()}">
+      </div>
+      <div>
+        <label>Área</label>
+        <input type="text" id="f-area" placeholder="Ej. 2.5 ha" value="${p?esc(p.area||''):''}">
+      </div>
+    </div>
+    <label>Notas</label>
+    <textarea id="f-notas" placeholder="Variedad, terreno, observaciones...">${p?esc(p.notas||''):''}</textarea>
+    <label>Foto de la parcela (opcional)</label>
+    <input type="file" id="f-foto" accept="image/*" capture="environment" onchange="handleFotoInput(event)">
+    <div class="hint">Se comprime automáticamente para no ocupar mucho espacio en el teléfono.</div>
+    <div class="foto-preview-wrap" id="foto-preview-wrap" style="${currentFotoData?'display:block;':''}">
+      <img id="foto-preview" src="${currentFotoData||''}">
+      <button type="button" class="foto-remove" onclick="quitarFoto()">✕</button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost btn-block" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-leaf btn-block" onclick="saveParcela('${p?p.id:''}')">Guardar</button>
+    </div>
+  </div>`;
+  openModal(html);
+}
+function handleFotoInput(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      const maxDim = 900;
+      let w = img.width, h = img.height;
+      if(w >= h && w > maxDim){ h = Math.round(h*maxDim/w); w = maxDim; }
+      else if(h > w && h > maxDim){ w = Math.round(w*maxDim/h); h = maxDim; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      currentFotoData = canvas.toDataURL('image/jpeg', 0.65);
+      const wrap = document.getElementById('foto-preview-wrap');
+      document.getElementById('foto-preview').src = currentFotoData;
+      wrap.style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function quitarFoto(){
+  currentFotoData = null;
+  document.getElementById('foto-preview-wrap').style.display = 'none';
+  document.getElementById('f-foto').value = '';
+}
+function verFoto(id){
+  const p = state.parcelas.find(x=>x.id===id);
+  if(!p || !p.foto) return;
+  openModal(`<div class="sheet" style="text-align:center;">
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h2>${esc(p.nombre)}</h2>
+    <img src="${p.foto}" style="width:100%; border-radius:14px;">
+  </div>`);
+}
+function saveParcela(id){
+  const nombre = document.getElementById('f-nombre').value.trim();
+  const cultivo = document.getElementById('f-cultivo').value.trim();
+  if(!nombre){ alert('Ponle un nombre a la parcela.'); return; }
+  const data = {
+    nombre, cultivo,
+    fechaSiembra: document.getElementById('f-fecha').value || todayISO(),
+    area: document.getElementById('f-area').value.trim(),
+    notas: document.getElementById('f-notas').value.trim(),
+    foto: currentFotoData
+  };
+  if(id){
+    const p = state.parcelas.find(x=>x.id===id);
+    Object.assign(p, data);
+  }else{
+    state.parcelas.push({id: uid(), ...data});
+  }
+  saveState(); closeModal(); render();
+}
+function deleteParcela(id){
+  const tieneApps = state.aplicaciones.some(a=>a.parcelaId===id);
+  const msg = tieneApps ? 'Esta parcela tiene aplicaciones registradas. ¿Eliminar de todas formas? (las aplicaciones quedarán sin parcela)' : '¿Eliminar esta parcela?';
+  if(!confirm(msg)) return;
+  state.parcelas = state.parcelas.filter(p=>p.id!==id);
+  saveState(); render();
+}
+
+/* ---------- APLICACIONES ---------- */
+function renderAplicaciones(){
+  if(state.aplicaciones.length===0){
+    const disabled = state.parcelas.length===0;
+    return emptyState('💧','Sin aplicaciones registradas', disabled ? 'Primero crea una parcela, luego registra aquí cada fertilización, riego o tratamiento.' : 'Registra fertilizaciones, riegos o tratamientos y cuándo debes repetirlos.')
+      + (disabled ? '' : fabButton('+ Nueva aplicación','openAplicacionForm()'));
+  }
+  const ordenadas = [...state.aplicaciones].sort((a,b)=> new Date(b.fechaAplicacion) - new Date(a.fechaAplicacion));
+  let html = '';
+  ordenadas.forEach(a=>{
+    const dias = a.fechaProxima ? diasHasta(a.fechaProxima) : null;
+    const st = dias!==null ? statusInfo(dias) : null;
+    html += `
+    <div class="card">
+      <div class="card-row">
+        <div>
+          <p class="card-title">${esc(a.producto)}<span class="num-badge">N°${numeroAplicacion(a)}</span></p>
+          <p class="card-sub">${esc(a.tipo)} · ${esc(parcelaNombre(a.parcelaId))}</p>
+        </div>
+        ${st ? `<div class="stamp ${st.cls}">${st.label.toUpperCase()}</div>` : ''}
+      </div>
+      <div class="card-meta">
+        Aplicado: ${fmt(a.fechaAplicacion)}${a.dosis ? ' · Dosis: ' + esc(a.dosis) : ''}
+        ${a.fechaProxima ? '<br>Próxima: ' + fmt(a.fechaProxima) : '<br>Sin próxima fecha programada'}
+        ${a.notas ? '<br>Notas: ' + esc(a.notas) : ''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost" onclick="repetirAplicacion('${a.id}')">Repetir</button>
+        ${a.fechaProxima ? `<button class="btn btn-ghost" onclick="agregarRecordatorio('${a.id}')">🔔 Recordatorio</button>` : ''}
+        <button class="btn btn-ghost" onclick="openAplicacionForm('${a.id}')">Editar</button>
+        <button class="btn btn-rust" onclick="deleteAplicacion('${a.id}')">Eliminar</button>
+      </div>
+    </div>`;
+  });
+  return html + fabButton('+ Nueva aplicación','openAplicacionForm()');
+}
+
+let prefillAplicacion = null;
+function openAplicacionForm(id, presetParcelaId){
+  if(state.parcelas.length===0){ alert('Primero crea al menos una parcela.'); return; }
+  const a = id ? state.aplicaciones.find(x=>x.id===id) : null;
+  const pre = (!a && prefillAplicacion) ? prefillAplicacion : null;
+  prefillAplicacion = null;
+  const base = a || pre;
+  const parcelaId = base ? base.parcelaId : (presetParcelaId || state.parcelas[0].id);
+  const opciones = state.parcelas.map(p=>`<option value="${p.id}" ${p.id===parcelaId?'selected':''}>${esc(p.nombre)}</option>`).join('');
+  const tipoOpts = TIPOS.map(t=>`<option value="${t}" ${base&&base.tipo===t?'selected':''}>${t}</option>`).join('');
+  const fechaAplicada = a ? a.fechaAplicacion : todayISO();
+  const html = `
+  <div class="sheet">
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h2>${a?'Editar aplicación':(pre?'Registrar aplicación':'Nueva aplicación')}</h2>
+    ${pre ? '<div class="hint" style="margin-bottom:10px;">Repitiendo "'+esc(pre.producto)+'" — ajusta lo que haga falta y anota qué se aplicó.</div>' : ''}
+    <label>Parcela</label>
+    <select id="f-parcela">${opciones}</select>
+    <div class="field-row">
+      <div>
+        <label>Producto</label>
+        <input type="text" id="f-producto" placeholder="Ej. Urea 46%" value="${base?esc(base.producto):''}">
+      </div>
+      <div>
+        <label>Tipo</label>
+        <select id="f-tipo">${tipoOpts}</select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div>
+        <label>Fecha aplicada</label>
+        <input type="date" id="f-fecha-aplicada" value="${fechaAplicada}" onchange="autoCalcularProxima()">
+      </div>
+      <div>
+        <label>Dosis</label>
+        <input type="text" id="f-dosis" placeholder="Ej. 50 kg/ha" value="${base?esc(base.dosis||''):''}">
+      </div>
+    </div>
+    <label>Repetir cada (días) — opcional</label>
+    <input type="number" id="f-frecuencia" min="0" placeholder="Ej. 15" value="${base&&base.frecuenciaDias?base.frecuenciaDias:''}" oninput="autoCalcularProxima()">
+    <div class="hint">Si lo llenas, la próxima fecha se calcula sola. También puedes escribirla directo abajo.</div>
+    <label>Próxima aplicación — opcional</label>
+    <input type="date" id="f-fecha-proxima" value="${a&&a.fechaProxima?a.fechaProxima:(pre&&pre.fechaProxima?pre.fechaProxima:'')}">
+    <label>¿Qué se aplicó? / Notas</label>
+    <textarea id="f-notas-app" placeholder="Qué se aplicó exactamente, clima, plaga tratada, resultado...">${a?esc(a.notas||''):''}</textarea>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost btn-block" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-leaf btn-block" onclick="saveAplicacion('${a?a.id:''}')">Guardar</button>
+    </div>
+  </div>`;
+  openModal(html);
+}
+function autoCalcularProxima(){
+  const dias = document.getElementById('f-frecuencia').value;
+  const base = document.getElementById('f-fecha-aplicada').value || todayISO();
+  if(dias){ document.getElementById('f-fecha-proxima').value = addDias(base, dias); }
+}
+function saveAplicacion(id){
+  const producto = document.getElementById('f-producto').value.trim();
+  if(!producto){ alert('Escribe el nombre del producto o labor.'); return; }
+  const data = {
+    parcelaId: document.getElementById('f-parcela').value,
+    producto,
+    tipo: document.getElementById('f-tipo').value,
+    fechaAplicacion: document.getElementById('f-fecha-aplicada').value || todayISO(),
+    dosis: document.getElementById('f-dosis').value.trim(),
+    frecuenciaDias: document.getElementById('f-frecuencia').value ? Number(document.getElementById('f-frecuencia').value) : null,
+    fechaProxima: document.getElementById('f-fecha-proxima').value || null,
+    notas: document.getElementById('f-notas-app').value.trim()
+  };
+  if(id){
+    const a = state.aplicaciones.find(x=>x.id===id);
+    Object.assign(a, data);
+  }else{
+    state.aplicaciones.push({id: uid(), ...data});
+  }
+  saveState(); closeModal(); render();
+}
+function deleteAplicacion(id){
+  if(!confirm('¿Eliminar esta aplicación?')) return;
+  state.aplicaciones = state.aplicaciones.filter(a=>a.id!==id);
+  saveState(); render();
+}
+function repetirAplicacion(id){
+  const a = state.aplicaciones.find(x=>x.id===id);
+  if(!a) return;
+  const hoy = todayISO();
+  prefillAplicacion = {
+    parcelaId: a.parcelaId,
+    producto: a.producto,
+    tipo: a.tipo,
+    dosis: a.dosis,
+    frecuenciaDias: a.frecuenciaDias,
+    fechaProxima: a.frecuenciaDias ? addDias(hoy, a.frecuenciaDias) : null
+  };
+  openAplicacionForm(null, a.parcelaId);
+}
+
+/* ---------- recordatorios de calendario (.ics) ---------- */
+function icsEscape(s){
+  return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+}
+function icsEvento(a){
+  const dt = a.fechaProxima.replace(/-/g,'');
+  return [
+    'BEGIN:VEVENT',
+    'UID:' + a.id + '@bitacoracampo',
+    'DTSTAMP:' + dt + 'T090000',
+    'DTSTART:' + dt + 'T090000',
+    'DTEND:' + dt + 'T093000',
+    'SUMMARY:' + icsEscape(a.producto + ' — ' + parcelaNombre(a.parcelaId)),
+    'DESCRIPTION:' + icsEscape('Tipo: ' + a.tipo + (a.dosis ? ' | Dosis: ' + a.dosis : '') + (a.notas ? ' | ' + a.notas : '')),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Recordatorio de aplicación',
+    'TRIGGER:-PT0M',
+    'END:VALARM',
+    'END:VEVENT'
+  ].join('\r\n');
+}
+function descargarICS(contenido){
+  const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(contenido);
+  window.location.href = dataUri;
+}
+function agregarRecordatorio(id){
+  const a = state.aplicaciones.find(x=>x.id===id);
+  if(!a || !a.fechaProxima){ alert('Esta aplicación no tiene una próxima fecha programada.'); return; }
+  const contenido = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BitacoraCampo//ES\r\nCALSCALE:GREGORIAN\r\n' + icsEvento(a) + '\r\nEND:VCALENDAR';
+  descargarICS(contenido);
+}
+function agregarTodosRecordatorios(){
+  const pendientes = state.aplicaciones.filter(a=>a.fechaProxima);
+  if(pendientes.length===0){ alert('No hay aplicaciones con próxima fecha.'); return; }
+  const eventos = pendientes.map(icsEvento).join('\r\n');
+  const contenido = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BitacoraCampo//ES\r\nCALSCALE:GREGORIAN\r\n' + eventos + '\r\nEND:VCALENDAR';
+  descargarICS(contenido);
+}
+
+/* ---------- CALENDARIO ---------- */
+function renderCalendario(){
+  const pendientes = state.aplicaciones.filter(a=>a.fechaProxima);
+  if(pendientes.length===0){
+    return emptyState('📅','Nada programado','Cuando registres una aplicación con próxima fecha, aparecerá aquí ordenada por urgencia.');
+  }
+  const conDias = pendientes.map(a=>({...a, _dias: diasHasta(a.fechaProxima)})).sort((x,y)=>x._dias-y._dias);
+  const grupos = { over:[], today:[], soon:[], later:[] };
+  conDias.forEach(a=>{
+    if(a._dias<0) grupos.over.push(a);
+    else if(a._dias===0) grupos.today.push(a);
+    else if(a._dias<=7) grupos.soon.push(a);
+    else grupos.later.push(a);
+  });
+  const labels = { over:'Vencidas', today:'Hoy', soon:'Próximos 7 días', later:'Más adelante' };
+  let html = `<button class="btn btn-leaf btn-block" onclick="agregarTodosRecordatorios()" style="margin-bottom:14px;">🔔 Enviar todas al Calendario del iPhone</button>`;
+  ['over','today','soon','later'].forEach(k=>{
+    if(grupos[k].length===0) return;
+    html += `<div class="agenda-label ${k}">${labels[k]} · ${grupos[k].length}</div>`;
+    grupos[k].forEach(a=>{
+      const st = statusInfo(a._dias);
+      html += `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <p class="card-title">${esc(a.producto)}</p>
+            <p class="card-sub">${esc(a.tipo)} · ${esc(parcelaNombre(a.parcelaId))}</p>
+          </div>
+          <div class="stamp ${st.cls}">${st.label.toUpperCase()}</div>
+        </div>
+        <div class="card-meta">Programada: ${fmt(a.fechaProxima)}</div>
+        <div class="card-actions">
+          <button class="btn btn-leaf" onclick="repetirAplicacion('${a.id}')">Registrar ahora</button>
+          <button class="btn btn-ghost" onclick="agregarRecordatorio('${a.id}')">🔔 Recordatorio</button>
+          <button class="btn btn-ghost" onclick="openAplicacionForm('${a.id}')">Editar</button>
+        </div>
+      </div>`;
+    });
+  });
+  return html;
+}
+
+/* ---------- AJUSTES / RESPALDO ---------- */
+function renderAjustes(){
+  return `
+  <div class="section-title">Respaldo de datos</div>
+  <div class="card">
+    <p class="card-sub" style="margin-bottom:12px;">Todo se guarda solo en este dispositivo. Exporta un respaldo de vez en cuando, sobre todo antes de cambiar de celular.</p>
+    <button class="btn btn-leaf btn-block" onclick="exportarDatos()">Exportar respaldo (.json)</button>
+    <div style="height:10px;"></div>
+    <label style="margin-top:0;">Importar respaldo</label>
+    <input type="file" id="import-file" accept="application/json" onchange="importarDatos(event)">
+  </div>
+  <div class="section-title">Datos</div>
+  <div class="card">
+    <p class="card-sub" style="margin-bottom:12px;">${state.parcelas.length} parcela(s) · ${state.aplicaciones.length} aplicación(es) registradas · ~${estimarTamano()} KB usados en el teléfono.</p>
+    <button class="btn btn-rust btn-block" onclick="borrarTodo()">Borrar todos los datos</button>
+  </div>
+  `;
+}
+function exportarDatos(){
+  const blob = new Blob([JSON.stringify({parcelas: state.parcelas, aplicaciones: state.aplicaciones}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bitacora-campo-${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function importarDatos(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const d = JSON.parse(e.target.result);
+      if(!Array.isArray(d.parcelas) || !Array.isArray(d.aplicaciones)) throw new Error('formato inválido');
+      if(!confirm(`Se importarán ${d.parcelas.length} parcela(s) y ${d.aplicaciones.length} aplicación(es), reemplazando los datos actuales. ¿Continuar?`)) return;
+      state.parcelas = d.parcelas;
+      state.aplicaciones = d.aplicaciones;
+      saveState(); render();
+      alert('Datos importados correctamente.');
+    }catch(err){
+      alert('El archivo no tiene un formato válido.');
+    }
+  };
+  reader.readAsText(file);
+}
+function borrarTodo(){
+  if(!confirm('Esto eliminará TODAS las parcelas y aplicaciones de este dispositivo. ¿Continuar?')) return;
+  if(!confirm('Confirma una vez más: se borrará todo permanentemente.')) return;
+  state.parcelas = []; state.aplicaciones = [];
+  saveState(); render();
+}
+
+/* ---------- helpers de UI ---------- */
+function emptyState(icon,title,text){
+  return `<div class="empty"><div class="big">${icon}</div><p><strong style="color:var(--ink); display:block; margin-bottom:6px; font-size:14.5px;">${title}</strong>${text}</p></div>`;
+}
+function fabButton(label,onclick){
+  return `<div style="height:56px;"></div><button class="btn btn-leaf fab" onclick="${onclick}">${label}</button>`;
+}
+function openModal(html){
+  document.getElementById('modal-root').innerHTML = `<div class="overlay" id="overlay">${html}</div>`;
+  document.getElementById('overlay').addEventListener('click', function(e){
+    if(e.target.id==='overlay') closeModal();
+  });
+}
+function closeModal(){ document.getElementById('modal-root').innerHTML=''; }
+
+/* ---------- inicio ---------- */
+loadState();
+setTab('parcelas');
+</script>
+</body>
+</html>
